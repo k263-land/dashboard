@@ -275,7 +275,7 @@ main{display:flex;flex-direction:column;gap:14px;min-width:0}
 <main>
   <div class="top">
     <div>
-      <h1>판매·손익 현황<span class="sample">v2.2</span></h1>
+      <h1>판매·손익 현황<span class="sample">v2.4</span></h1>
     </div>
     <div class="top-actions">
       <button class="btn only-m" id="openSide" type="button">조건</button>
@@ -315,7 +315,7 @@ main{display:flex;flex-direction:column;gap:14px;min-width:0}
     <div class="hint" id="basisHint"></div>
   </div>
   <button class="btn main" id="openDetail2" type="button">상세보기 (연·월 조회)</button>
-  <div class="hint">금액 단위 백만원 · 재고는 기말(선택월 말) 잔액<br>일보DB 2019.01~ · 결산DB 2019.01~</div>
+  <div class="hint">금액 단위 백만원 · 재고는 기말(선택월 말) 잔액<br><span id="dataHint"></span></div>
 </aside>
 </div>
 <div class="backdrop" id="backdrop"></div>
@@ -377,7 +377,9 @@ const nf=new Intl.NumberFormat('ko-KR');
 const $=(s,r)=>(r||document).querySelector(s);
 const M=v=>nf.format(Math.round(v/1000));
 const PCT=(v,d)=>(v*100).toFixed(d==null?1:d)+'%';
-const availM=y=>y===LASTY?LASTM:12;
+/* 일보(~DI.lastM)와 결산(~DJ.lastM)의 최신 월이 다를 수 있음: 기준(큐브)별 가용 월 */
+const availM=(y,c)=>{c=c||B().cube;return y===c.lastY?c.lastM:12;};
+const LMB=()=>B().cube.lastM, LMI=DI.lastM, LMJ=DJ.lastM;
 let TREND_X=0,COMP_N=8;const COMP_REF=600;
 const S={metric:'sales',year:LASTY,month:LASTM,mode:'ytd',basis:'h',chs:new Set(DEF_CH),grp:null,
         tview:'year',opb:'k',sbx:'all',span:'sync',mspan:5,comp:'vend',vend:null,tab:'md',more:false,sort:{key:'s',dir:-1}};
@@ -656,7 +658,7 @@ function drawYear(){
         if(v!=null)svg+='<text x="'+cx+'" y="'+dy+'" text-anchor="middle" font-size="'+(cp?10.5:11.5)+'" font-weight="800" fill="'+(v>=0?'#1f4f9f':'#b4501f')+'">'+(Math.abs(v)<0.05?'■ ':(v>0?'▲ ':'▼ '))+txt+'</text>';}
     });
   }
-  data.forEach((d,i)=>{const cx=mL+band*i+band/2,part=(!d.na&&S.span==='full'&&d.y===LASTY&&LASTM<12)?' (~'+LASTM+'월)':'';
+  data.forEach((d,i)=>{const cx=mL+band*i+band/2,part=(!d.na&&S.span==='full'&&d.y===LASTY&&LMB()<12)?' (~'+LMB()+'월)':'';
     svg+='<text data-yr="'+d.y+'" x="'+cx+'" y="'+(H-10)+'" text-anchor="middle" font-size="12.5" font-weight="'+(d.y===S.year?800:600)+'" fill="'+(d.y===S.year?'#1d2733':'#4b5663')+'">'+d.y+part+'</text>';});
   svg+='</svg>';el.innerHTML=svg;
   $('#tleg').innerHTML=S.metric==='grp'?GR.map(g=>'<span><i class="dot" style="background:'+GC[g]+'"></i>'+g+'</span>').join(''):
@@ -669,7 +671,7 @@ function renderSubStrip(data){
   const i=data.findIndex(d=>d.y===S.year),d=data[i],p=i>0?data[i-1]:null;
   if(!d||d.na||!d.v){el.innerHTML='';return;}
   const lump=d.v-d.sb,hasP=p&&!p.na&&p.v,plump=hasP?p.v-p.sb:null;
-  const part=(S.span==='full'&&d.y===LASTY&&LASTM<12)?' (~'+LASTM+'월)':(S.span==='sync'?' ('+(S.month===1?'1월':'1~'+S.month+'월')+')':'');
+  const part=(S.span==='full'&&d.y===LASTY&&LMB()<12)?' (~'+LMB()+'월)':(S.span==='sync'?' ('+(S.month===1?'1월':'1~'+S.month+'월')+')':'');
   const sg=!hasP?'':((p.sb>0&&d.sb/p.sb<10)?gr(d.sb,p.sb):(d.sb>0?'<span class="d na">신규</span>':'<span class="d na">-</span>'));
   const sh=d.v?d.sb/d.v:0,psh=hasP&&p.v?p.sb/p.v:null;
   const tip='구독 정의: '+B().subNote+' · 전년비는 직전 연도 대비';
@@ -878,6 +880,8 @@ const CHP=()=>[['all','전사',[]],['zy','직영(=B2C+B2B)',[chIdx('B2C'),chIdx(
 const setKey=a=>a.slice().sort().join(',');
 function chKey(){const k=setKey(Array.from(S.chs)),p=CHP().find(x=>setKey(x[2])===k);return p?p[0]:'custom';}
 function renderChSel(){const cur=chKey();$('#dCh').innerHTML=CHP().map(p=>'<option value="'+p[0]+'"'+(p[0]===cur?' selected':'')+'>'+p[1]+'</option>').join('')+(cur==='custom'?'<option value="custom" selected>'+chName()+'</option>':'');}
+const ym=(y,m)=>y+'.'+(m<10?'0'+m:m);
+const mLbl=y=>v=>v+'월'+((y===LASTY&&v>LMJ)?' (일보만)':'');
 function fillSel(el,from,to,sel,fmt){let h='';for(let v=from;v<=to;v++)h+='<option value="'+v+'"'+(v===sel?' selected':'')+'>'+(fmt?fmt(v):v)+'</option>';el.innerHTML=h;}
 function pathF(c){const f={chm:chMask(),grp:null,md:null,item:null,vend:null};
   DS.path.forEach(p=>{const i=c.dims[p.ax].indexOf(p.name);f[p.ax]=i<0?-2:i;});return f;}
@@ -898,7 +902,7 @@ function renderDetail(){
   const y=DS.y,seq=SEQ[DS.ax]||SEQ.grp,ax=seq[Math.min(DS.path.length,seq.length-1)];
   fillSel($('#dY'),YEARS[0],LASTY,y,v=>v+'년');
   const am=availM(y);if(DS.m2>am)DS.m2=am;if(DS.m1>DS.m2)DS.m1=DS.m2;
-  fillSel($('#dM1'),1,am,DS.m1,v=>v+'월');fillSel($('#dM2'),1,am,DS.m2,v=>v+'월');
+  fillSel($('#dM1'),1,am,DS.m1,mLbl(y));fillSel($('#dM2'),1,am,DS.m2,mLbl(y));
   document.querySelectorAll('#dAxis button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.ax===DS.ax));
   const f=pathF(c);
   const cur=by(ax,y,DS.m1,DS.m2,f),py=hasYear(y-1)?by(ax,y-1,DS.m1,DS.m2,f):null,st=stockBy(ax,y,DS.m2,f);
@@ -952,7 +956,7 @@ function allYears(){const b=B(),ys=b.cube.years.slice(),ex=[];
 function curYears(){if(DS.view==='all'){const a=allYears();return {ys:a.all,extra:a.extra,main:a.main};}const ys=fiveYears();return {ys:ys,extra:[],main:ys};}
 /* 현재 기준: 조회에서 고른 범위(경로)+채널 기준으로 판매→수량→단가→이익율→손익→재고 */
 function renderFiveCur(){
-  const b=B(),c=b.cube,pl=b.pl,Y=LASTY,N=LASTM,body=$('#dBody'),CY=curYears(),ys=CY.ys,f=pathF(c),mp=monthlyPass(CY.main,f);
+  const b=B(),c=b.cube,pl=b.pl,Y=LASTY,N=LMB(),body=$('#dBody'),CY=curYears(),ys=CY.ys,f=pathF(c),mp=monthlyPass(CY.main,f);
   const isEx=y=>CY.extra.indexOf(y)>=0;
   if(CY.extra.length)Object.assign(mp,monthlyPass(CY.extra,pathF(DI),BASIS.sr));
   const den=o=>MARGIN_DENOM==='k'?o.sk:o.s;
@@ -985,7 +989,7 @@ function renderFiveCur(){
     for(let qq=0;qq<4;qq++){for(let k=1;k<=3;k++)t+='<th>'+(qq*3+k)+'월</th>';t+='<th class="qs">'+(qq+1)+'Q</th>';}
     t+='<th class="tot">연간</th><th class="ytd">동기 계</th>'+(mt.share?'<th>'+mt.share+'<small>(1~'+N+'월)</small></th>':'<th>전년비<small>(1~'+N+'월)</small></th>')+'</tr></thead><tbody>';
     ys.forEach(y=>{
-      const o=mp[y];t+='<tr'+(y===Y?' class="cur"':'')+'><td>'+y+(y===LASTY&&LASTM<12?'<small>~'+LASTM+'월</small>':'')+'</td>';
+      const o=mp[y];t+='<tr'+(y===Y?' class="cur"':'')+'><td>'+y+(y===LASTY&&N<12?'<small>~'+N+'월</small>':'')+'</td>';
       for(let qq=0;qq<4;qq++){const qm=[];
         for(let k=1;k<=3;k++){const m=qq*3+k,av=m<=availM(y),v=av?cell(o,y,[m]):null;t+='<td'+(av?'':' class="na"')+'>'+(v==null?'–':mt.fmt(v))+'</td>';if(av)qm.push(m);}
         const qv=qm.length?cell(o,y,qm):null;t+='<td class="qs'+(qm.length<3?' pt':'')+'">'+(qv==null?'–':mt.fmt(qv))+'</td>';}
@@ -1001,7 +1005,7 @@ function renderFiveCur(){
 /* ---------- 점포수 (직영채널 월 판매금액 ≥ 기준 · 구분별) ---------- */
 const STORE_TH=10000, STORE_TH_SP=1000; /* 1천만원 / 특수 1백만원 (천원) */
 function renderStores(){
-  const body=$('#dBody'),SM=DS_.sm,TY=DS_.sty,N=LASTM;
+  const body=$('#dBody'),SM=DS_.sm,TY=DS_.sty,N=LMI;
   const ys=[];for(let y=LASTY;y>=2019;y--){if(SM.y.indexOf(y)>=0)ys.push(y);}
   const cnt={},amt={};ys.forEach(y=>{cnt[y]={};amt[y]={};for(let m=1;m<=12;m++){cnt[y][m]=[0,0,0,0,0,0];amt[y][m]=[0,0,0,0,0,0];}}); /* 0직영 1현대 2인샵 3모바일 4특수 5구분없음 */
   for(let i=0;i<SM.y.length;i++){if(!cnt[SM.y[i]])continue;const t=TY[SM.st[i]];if(t===-2)continue;const k=t<0?5:t;amt[SM.y[i]][SM.m[i]][k]+=SM.a[i];if(SM.a[i]>=(t===4?STORE_TH_SP:STORE_TH))cnt[SM.y[i]][SM.m[i]][k]++;}
@@ -1013,12 +1017,12 @@ function renderStores(){
     {t:'구분값 없음 <small>참고 · 전체에만 포함</small>',f:a=>a[5],cls:' mute'}];
   const blk=g=>{
     const val=(y,m)=>g.f(cnt[y][m]);
-    let h='<div class="blk'+g.cls+'"><div class="blk-h"><b>'+g.t+'</b><span>'+LASTY+'년 '+LASTM+'월 '+val(LASTY,LASTM)+'개</span></div><div class="twrap"><table class="rtable sn" style="min-width:760px"><thead><tr><th>연도</th>';
+    let h='<div class="blk'+g.cls+'"><div class="blk-h"><b>'+g.t+'</b><span>'+LASTY+'년 '+N+'월 '+val(LASTY,N)+'개</span></div><div class="twrap"><table class="rtable sn" style="min-width:760px"><thead><tr><th>연도</th>';
     for(let m=1;m<=12;m++)h+='<th>'+m+'월</th>';
     h+='<th class="tot">평균</th><th>증감</th><th class="ytd">판매 누계<small>(억)</small></th><th class="ytd">동기<small>(1~'+N+'월)</small></th></tr></thead><tbody>';
     ys.forEach(y=>{
-      const am=availM(y);let tot=0;
-      h+='<tr'+(y===LASTY?' class="cur"':'')+'><td>'+y+(y===LASTY&&LASTM<12?'<small>~'+LASTM+'월</small>':'')+'</td>';
+      const am=availM(y,DI);let tot=0;
+      h+='<tr'+(y===LASTY?' class="cur"':'')+'><td>'+y+(y===LASTY&&N<12?'<small>~'+N+'월</small>':'')+'</td>';
       for(let m=1;m<=12;m++){const av=m<=am;h+='<td'+(av?'':' class="na"')+'>'+(av?val(y,m):'–')+'</td>';if(av)tot+=val(y,m);}
       const hasP=ys.indexOf(y-1)>=0,dd=hasP?val(y,am)-val(y-1,am):null;
       let cu=0,sy=0;for(let m=1;m<=am;m++){const v=g.f(amt[y][m]);cu+=v;if(m<=N)sy+=v;}
@@ -1046,21 +1050,21 @@ function renderBranch(){
   let h=note;
   if(B_.code!=null&&!q){
     const i=B_.code,ys=[];for(let k=0;k<5;k++){const y=LASTY-k;if(y>=DS_.rows.y.reduce((a,b)=>a<b?a:b))ys.push(y);}
-    const G=DS_.grp,N=LASTM,arr=G.map(()=>{const o={};ys.forEach(y=>{o[y]=new Array(13).fill(0);});return o;});
+    const G=DS_.grp,N=LMI,arr=G.map(()=>{const o={};ys.forEach(y=>{o[y]=new Array(13).fill(0);});return o;});
     for(let r=0;r<SN;r++){if(SR.st[r]!==i)continue;const y=SR.y[r];if(!arr[0][y])continue;arr[SR.grp[r]][y][SR.m[r]]+=SR[key][r];}
     const tot={},sub={},lump={};ys.forEach(y=>{tot[y]=new Array(13).fill(0);sub[y]=new Array(13).fill(0);lump[y]=new Array(13).fill(0);});
     for(let r=0;r<SN;r++){if(SR.st[r]!==i)continue;const y=SR.y[r];if(sub[y])sub[y][SR.m[r]]+=SR[bkey][r];}
     arr.forEach(o=>ys.forEach(y=>{for(let m=1;m<=12;m++)tot[y][m]+=o[y][m];}));
-    const sumN=(o,y,n)=>{let t=0;for(let m=1;m<=Math.min(n,availM(y));m++)t+=o[y][m];return t;};
+    const sumN=(o,y,n)=>{let t=0;for(let m=1;m<=Math.min(n,availM(y,DI));m++)t+=o[y][m];return t;};
     const block=(title,o,os,shl)=>{
       const live=ys.reduce((t,y)=>t+Math.abs(sumN(o,y,12)),0);
       let t='<div class="blk"><div class="blk-h"><b>'+title+'</b><span>'+LASTY+'년 '+(N===1?'1월':'1~'+N+'월')+' '+M(sumN(o,LASTY,N))+'</span></div><div class="twrap"><table class="rtable"><thead><tr><th>연도</th>';
       for(let qq=0;qq<4;qq++){for(let k=1;k<=3;k++)t+='<th>'+(qq*3+k)+'월</th>';t+='<th class="qs">'+(qq+1)+'Q</th>';}
       t+='<th class="tot">연간</th><th class="ytd">동기 계</th>'+(shl?'<th>'+shl+'<small>(1~'+N+'월)</small></th>':'<th>전년비<small>(1~'+N+'월)</small></th>')+'</tr></thead><tbody>';
       ys.forEach(y=>{
-        t+='<tr'+(y===LASTY?' class="cur"':'')+'><td>'+y+(y===LASTY&&LASTM<12?'<small>~'+LASTM+'월</small>':'')+'</td>';
+        t+='<tr'+(y===LASTY?' class="cur"':'')+'><td>'+y+(y===LASTY&&N<12?'<small>~'+N+'월</small>':'')+'</td>';
         for(let qq=0;qq<4;qq++){let qs=0,got=0;
-          for(let k=1;k<=3;k++){const m=qq*3+k,av=m<=availM(y);t+='<td'+(av?'':' class="na"')+'>'+(av?M(o[y][m]):'–')+'</td>';if(av){qs+=o[y][m];got++;}}
+          for(let k=1;k<=3;k++){const m=qq*3+k,av=m<=availM(y,DI);t+='<td'+(av?'':' class="na"')+'>'+(av?M(o[y][m]):'–')+'</td>';if(av){qs+=o[y][m];got++;}}
           t+='<td class="qs'+(got<3?' pt':'')+'">'+(got?M(qs):'–')+'</td>';}
         const hasP=ys.indexOf(y-1)>=0,a=sumN(o,y,N),b2=hasP?sumN(o,y-1,N):null;
         t+='<td class="tot">'+M(sumN(o,y,12))+'</td><td class="ytd">'+M(a)+'</td><td>'+(shl?(()=>{const dn=sumN(os,y,N);return dn?PCT(a/dn):'–';})():(hasP&&b2?gr(a,b2):'-'))+'</td></tr>';
@@ -1085,7 +1089,7 @@ function renderBranch(){
 }
 /* 채널별 매출: 기존 화면 유지 (전사 / 직영(=B2C+B2B) / B2C / B2B / 온라인 / 특수) */
 function renderFiveCh(){
-  const b=B(),c=b.cube,R=c.rows,F=DS.f5,Y=LASTY,N=LASTM,body=$('#dBody');
+  const b=B(),c=b.cube,R=c.rows,F=DS.f5,Y=LASTY,N=LMB(),body=$('#dBody');
   if(F.m==='rc'&&!b.pl){body.innerHTML='<div class="nodata">경상이익은 결산DB 기준(매출 환산/결산)에서만 제공됩니다.<br><button type="button" class="btn" data-set="basis:h">매출(환산)으로 보기</button></div>';return;}
   const CY=curYears(),ys=CY.ys,isEx=y=>CY.extra.indexOf(y)>=0,noV=y=>F.m==='rc'&&isEx(y);
   const shareMode=F.m==='lump'||F.m==='sub',kind=F.m==='rc'?'gp':'sales';
@@ -1110,7 +1114,7 @@ function renderFiveCh(){
     for(let qq=0;qq<4;qq++){for(let k=1;k<=3;k++)h+='<th>'+(qq*3+k)+'월</th>';h+='<th class="qs">'+(qq+1)+'Q</th>';}
     h+='<th class="tot">연간</th><th class="ytd">동기 계</th>'+(shareMode?'<th>'+shLab+'<small>(1~'+N+'월)</small></th>':'<th>전년비<small>(1~'+N+'월)</small></th>')+'</tr></thead><tbody>';
     ys.forEach(y=>{
-      h+='<tr'+(y===Y?' class="cur"':'')+'><td>'+y+(y===LASTY&&LASTM<12?'<small>~'+LASTM+'월</small>':'')+'</td>';
+      h+='<tr'+(y===Y?' class="cur"':'')+'><td>'+y+(y===LASTY&&N<12?'<small>~'+N+'월</small>':'')+'</td>';
       let ann=0;
       for(let qq=0;qq<4;qq++){let qs=0,got=0;
         for(let k=1;k<=3;k++){const m=qq*3+k,av=m<=availM(y);h+='<td'+(av?'':' class="na"')+'>'+(av&&!noV(y)?E(o[y][m]):'–')+'</td>';if(av&&!noV(y)){qs+=o[y][m];got++;ann+=o[y][m];}}
@@ -1134,14 +1138,15 @@ function renderFiveCh(){
 /* ---------- side + footer ---------- */
 function renderSide(){
   fillSel($('#selY'),YEARS[0],LASTY,S.year,v=>v+'년');
-  const am=availM(S.year);if(S.month>am)S.month=am;
-  fillSel($('#selM'),1,am,S.month,v=>v+'월');
+  const am=availM(S.year);if(S.month>am){S.cn=S.month;S.month=am;}else if(S.cn&&B().cube===DI)S.cn=0;
+  fillSel($('#selM'),1,am,S.month,mLbl(S.year));
   document.querySelectorAll('#segMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.set==='mode:'+S.mode));
   document.querySelectorAll('#segBasis button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.set==='basis:'+S.basis));
-  $('#basisHint').textContent=B().hint;
+  $('#basisHint').textContent=B().hint+(S.cn&&B().cube===DJ?' · 선택한 '+S.cn+'월은 결산 미반영이라 '+S.month+'월로 보정했습니다 (결산 '+S.cn+'월은 익월 중순 반영)':'');
+  $('#dataHint').innerHTML='일보DB 2019.01~'+ym(LASTY,LMI)+' · 결산DB 2019.01~'+ym(LASTY,LMJ);
 }
 function renderFoot(){
-  $('#foot').innerHTML='※ v2.2 · 일보DB 2019.01~, 결산DB 2019.01~'+LASTY+'.'+(LASTM<10?'0'+LASTM:LASTM)+' 집계. 매출(환산)은 구독을 고객판매가로, 매출(결산)은 수수료 수취분만 반영하며 2025년부터 차이가 발생합니다. 손익은 결산DB 경상이익(영업외 손익 포함), 이익율 = 매출이익 ÷ 매출(결산)(매출 기준 선택과 무관)이며 일보 기준에는 제공되지 않습니다. 일시불 이익율 = (매출이익 − 구독 수수료) ÷ (매출(결산) − 구독 수수료), 구독 수수료는 결산DB 구독 열이며 기준(환산/결산)과 무관하게 같은 값입니다. 직영 = B2C + B2B. 그룹은 채널이 B2B이면 B2B, 그 외는 품목군(PL/PS/PI/PM/기타)이며, 채널·그룹은 일보DB 지점코드/품목 룰, 결산DB 직영구분/신그룹 기준이라 경계가 조금 다를 수 있습니다. 일시불/구독은 참고 수치입니다(결산=결산DB 구독 열, 환산=구독 열+환산−결산 차이, 일보=매입구분 E). 2024년 이하는 환산 데이터가 없어 구독이 작게 잡힐 수 있습니다. 점포수는 직영 채널 월 판매 1천만원 이상 지점이며, 점포 구분 제외 지점(채널·물류 코드 등)은 집계하지 않습니다. 수치는 원본 대조 전입니다.';
+  $('#foot').innerHTML='※ v2.4 · 일보DB 2019.01~'+ym(LASTY,LMI)+', 결산DB 2019.01~'+ym(LASTY,LMJ)+' 집계(결산은 익월 중순 반영이라 최신 월은 일보 기준에서만 조회됩니다). 매출(환산)은 구독을 고객판매가로, 매출(결산)은 수수료 수취분만 반영하며 2025년부터 차이가 발생합니다. 손익은 결산DB 경상이익(영업외 손익 포함), 이익율 = 매출이익 ÷ 매출(결산)(매출 기준 선택과 무관)이며 일보 기준에는 제공되지 않습니다. 일시불 이익율 = (매출이익 − 구독 수수료) ÷ (매출(결산) − 구독 수수료), 구독 수수료는 결산DB 구독 열이며 기준(환산/결산)과 무관하게 같은 값입니다. 직영 = B2C + B2B. 그룹은 채널이 B2B이면 B2B, 그 외는 품목군(PL/PS/PI/PM/기타)이며, 채널·그룹은 일보DB 지점코드/품목 룰, 결산DB 직영구분/신그룹 기준이라 경계가 조금 다를 수 있습니다. 일시불/구독은 참고 수치입니다(결산=결산DB 구독 열, 환산=구독 열+환산−결산 차이, 일보=매입구분 E). 2024년 이하는 환산 데이터가 없어 구독이 작게 잡힐 수 있습니다. 점포수는 직영 채널 월 판매 1천만원 이상 지점이며, 점포 구분 제외 지점(채널·물류 코드 등)은 집계하지 않습니다. 수치는 원본 대조 전입니다.';
 }
 function redrawTrend(){if(S.tview==='year')drawYear();else drawMonthly();}
 function fitTrend(){ // PC 2단: 좌측 추이 카드 높이를 우측 구성비 카드에 맞춤
@@ -1176,7 +1181,7 @@ document.addEventListener('click',function(e){
   renderAll();
 });
 $('#selY').addEventListener('change',e=>{S.year=+e.target.value;renderAll();});
-$('#selM').addEventListener('change',e=>{S.month=+e.target.value;renderAll();});
+$('#selM').addEventListener('change',e=>{S.month=+e.target.value;S.cn=0;renderAll();});
 function sideOpen(o){$('#side').classList.toggle('open',o);$('#backdrop').classList.toggle('on',o);}
 $('#openSide').addEventListener('click',()=>sideOpen(true));
 $('#closeSide').addEventListener('click',()=>sideOpen(false));

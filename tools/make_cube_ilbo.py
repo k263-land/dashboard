@@ -1,10 +1,10 @@
 import sys, json, glob, os
 import numpy as np, pandas as pd, openpyxl
-A='/절대경로/'  # 일보 2019~2025 및 기초DB 폴더 (파일명은 실행 환경에 맞게 수정)
+A='/mnt/user-data/attachments/3b9d6fcf-efa4-5a74-9b78-592e4d13f75c/'
 out=sys.argv[1]; TOPV=int(sys.argv[2]) if len(sys.argv)>2 else 40; OUT_S=sys.argv[3] if len(sys.argv)>3 else None; MAPF=sys.argv[4] if len(sys.argv)>4 else None
 files={2019:'1a046da1-__DB_2019____.csv',2020:'97147acd-__DB_2020____.csv',2021:'ce3efde4-__DB_2021____.csv',2022:'31ef453a-__DB_2022____.csv',2023:'d9b230d2-__DB_2023____.csv',2024:'9a2c1f1d-__DB_2024____.csv',2025:'5e4775ab-__DB_2025____.csv',2026:'/절대경로/일보DB_2026년_10월.csv'}
 # ---- masters (기초DB) : 프로젝트 build_data.py 규칙과 동일 ----
-ws=openpyxl.load_workbook(A+'기초DB.xlsx',read_only=True,data_only=True)['기초']
+ws=openpyxl.load_workbook(A+'e7930bd1-__DB.xlsx',read_only=True,data_only=True)['기초']
 rows=list(ws.iter_rows(min_row=1,values_only=True))
 def cell(r,i): return r[i] if i<len(r) else None
 GBC={100:'PL',200:'PS',300:'PI',400:'PM'}
