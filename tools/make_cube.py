@@ -27,7 +27,7 @@ df['grp'] = df['신그룹'].where(df['신그룹'].isin(core), '기타')
 df['item'] = df['품목.1'].astype(str).str.strip()
 df['md'] = df['PM'].fillna('미지정').astype(str).str.strip()
 # ---- 품목 통합(변경코드) + 수량 제외(제외=X): 기초DB ----
-_b=pd.read_excel('/mnt/user-data/attachments/3b9d6fcf-efa4-5a74-9b78-592e4d13f75c/e7930bd1-__DB.xlsx',header=None,skiprows=3)
+_b=pd.read_excel('/절대경로/기초DB.xlsx',header=None,skiprows=3)
 _b=_b.iloc[:,[4,8,9,10,11,12,15]]; _b.columns=['gc','org','chg','nm','md','mdb','ex']
 _b['org']=pd.to_numeric(_b['org'],errors='coerce'); _b['chg']=pd.to_numeric(_b['chg'],errors='coerce'); _b=_b.dropna(subset=['org']); _b['org']=_b['org'].astype(int)
 _orgs=set(_b['org']); CHG={int(o):int(k) for o,k in zip(_b['org'],_b['chg']) if pd.notna(k) and int(k)!=0 and int(k)!=o and int(k) in _orgs}
