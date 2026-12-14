@@ -56,7 +56,17 @@ function build(){
    fetch(a.getAttribute('href'),{method:'HEAD',cache:'no-store'}).then(function(r){var ok=r.ok?'1':'0';try{sessionStorage.setItem(k,ok);}catch(e){}a.classList.toggle('off',!r.ok);}).catch(function(){});
   });
  }
+ /* 화면별 비밀번호 기억 (이번 접속 동안) — 화면마다 비밀번호가 달라도 탭 이동 시 다시 묻지 않도록
+    · 이 화면이 열리면 열 때 쓴 비밀번호(dash_ok)를 화면 이름과 함께 기록
+    · 탭을 누르면 그 화면에 맞는 비밀번호를 dash_ok에 미리 넣어 자동 로그인 */
+ var MK='elNavKeys',me=file||'index.html';
+ function kmap(){try{return JSON.parse(sessionStorage.getItem(MK)||'{}')||{};}catch(e){return {};}}
+ function rec(){try{var k=sessionStorage.getItem('dash_ok');if(!k)return;var m=kmap();m[me]=k;sessionStorage.setItem(MK,JSON.stringify(m));}catch(e){}}
+ function gateOpen(){var g=document.getElementById('gate');return !!(g&&g.offsetParent!==null&&getComputedStyle(g).display!=='none');}
+ (function wait(n){if(!gateOpen()){rec();return;}if(n<1200)setTimeout(function(){wait(n+1);},500);})(0);
+ function prime(f){var m=kmap(),k=m[f||'index.html'];if(k)try{sessionStorage.setItem('dash_ok',k);}catch(e){}}
  nav.addEventListener('click',function(e){var a=e.target.closest('a');if(!a)return;
+  if(!a.classList.contains('off'))prime(a.getAttribute('data-f'));
   if(a.classList.contains('off')){e.preventDefault();say('아직 업로드되지 않은 화면입니다');}
   else if(a.classList.contains('on')&&!(cur&&cur.subs&&a.parentNode.classList.contains('sub'))){e.preventDefault();window.scrollTo({top:0,behavior:'smooth'});}
  });
