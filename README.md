@@ -18,3 +18,19 @@
 - 빌드: `python3 build_pack.py template.html cube.json cube_i.json cube_s.json <비밀번호> index.html`
 - 스크립트 안의 `/절대경로/`는 실행 환경의 파일 위치로 바꿔서 사용합니다.
 - 재고: 결산DB `재고계`·`재고수량계`(기말 잔액, 수량제외 품목은 수량 0)를 사용합니다. 월보DB 기말재고와 비교 시 금액 차이는 월 0.3% 이내입니다.
+
+## 메뉴 탭 통합 (v2.6)
+하단 메뉴 탭(`nav.js`)으로 아래 화면을 오갑니다. 각 화면 파일은 **저장소 최상위에 고정 이름으로 덮어쓰기 업로드**하면 바로 반영됩니다.
+
+| 탭 | 파일 | 만드는 곳 |
+|---|---|---|
+| 판매·손익 | `index.html` | 기존 빌드(`tools/build_pack.py`) |
+| 일 대시보드 | `daily.html` | 일 대시보드 마스터 → 조건 패널 [깃허브 추출] |
+| 주간실적 › 주간실적 종합 | `weekly.html` | 주간실적 프로젝트(또는 `pack.html`) |
+| 주간실적 › 판매·매출 종합 | `weekly_sales.html` | 주간실적 프로젝트(또는 `pack.html`) |
+| PSI 재고 | `psi.html` | PSI 마스터 → [데이터 반영·추출] → [깃허브 추출] |
+
+- 암호화: 압축 → PBKDF2-SHA256 250,000회 → AES-256-GCM (`tools/ghkit.js` 브라우저용, `tools/gh_pack.py` 파이썬용 — 형식 동일)
+- 메인과 같은 비밀번호로 추출하면 한 번만 로그인(sessionStorage `dash_ok` 공유)
+- 아직 올라가지 않은 탭은 흐리게 표시 · 탭 추가/이름 변경은 `nav.js`의 `TABS`만 수정
+- `pack.html` : 아무 보기 전용 HTML을 탭용 암호화 파일로 바꾸는 도구 (기기 안에서만 처리)

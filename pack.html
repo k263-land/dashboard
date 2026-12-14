@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" type="image/x-icon" href="./icons/favicon.ico">
+<title>깃허브 업로드 파일 만들기</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:"Pretendard Variable","Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;background:linear-gradient(160deg,#e8eeeb,#d9e4df);min-height:100vh;color:#1d2733}
+.box{max-width:460px;margin:24px auto;background:#fff;border-radius:20px;padding:22px 20px;box-shadow:0 10px 40px rgba(20,40,60,.14)}
+h1{font-size:18px;margin:0 0 4px}.sub{font-size:12.5px;color:#4b5663;margin:0 0 16px;line-height:1.5}
+label{display:block;font-size:12.5px;font-weight:700;color:#4b5663;margin:14px 0 6px}
+input,select{width:100%;padding:11px 12px;border:1px solid #cfd8d5;border-radius:12px;font:inherit;font-size:15px;background:#fff}
+button{margin-top:16px;width:100%;padding:12px;border:0;border-radius:12px;background:#34405a;color:#fff;font:inherit;font-weight:700;font-size:15px;cursor:pointer}
+button:disabled{opacity:.6}#msg{margin-top:12px;font-size:12.5px;line-height:1.6;color:#4b5663;min-height:20px}
+.ok{color:#1f4f9f;font-weight:700}.ng{color:#b4501f;font-weight:700}
+</style></head><body>
+<div class="box">
+<h1>깃허브 업로드 파일 만들기</h1>
+<p class="sub">보기 전용 HTML을 암호화해 메뉴 탭용 파일(고정 이름)로 바꿉니다. 파일은 이 기기 안에서만 처리되고 어디로도 전송되지 않습니다.</p>
+<label for="f">원본 HTML (보기 전용·공유용 파일)</label><input id="f" type="file" accept=".html,.htm,text/html">
+<label for="slot">메뉴 탭</label>
+<select id="slot">
+<option value="weekly">주간실적 › 주간실적 종합 → weekly.html</option>
+<option value="weekly_sales">주간실적 › 판매·매출 종합 → weekly_sales.html</option>
+<option value="daily">일 대시보드 → daily.html</option>
+<option value="psi">PSI 재고 → psi.html</option>
+</select>
+<label for="asof">기준일 표시 (선택)</label><input id="asof" placeholder="예: 26.12.14">
+<label for="pw">비밀번호 (메인 대시보드와 같게)</label><input id="pw" type="password" autocomplete="off" placeholder="4자 이상">
+<button id="go">암호화 파일 만들기</button>
+<div id="msg" role="status"></div>
+</div>
+<script src="./tools/ghkit.js"></script>
+<script>
+(function(){
+var T={weekly:'주간 실적 종합',weekly_sales:'판매·매출 종합',daily:'일별 판매·매출 대시보드',psi:'모델별 재고 효율 현황'};
+var $=function(i){return document.getElementById(i);};
+$('go').addEventListener('click',async function(){
+  var f=$('f').files[0],pw=$('pw').value.trim(),slot=$('slot').value,msg=$('msg'),btn=$('go');
+  if(!f){msg.innerHTML='<span class="ng">원본 HTML을 선택하세요.</span>';return;}
+  if(pw.length<4){msg.innerHTML='<span class="ng">비밀번호를 4자 이상 입력하세요.</span>';return;}
+  btn.disabled=true;msg.textContent='암호화 중… (수 초)';
+  try{
+    var html=await f.text();
+    if(/<meta name="gh-slot"/.test(html))throw new Error('이미 암호화된 파일입니다. 원본(보기 전용) HTML을 선택하세요.');
+    var env=await GHKIT.pack(html,pw,{title:T[slot],slot:slot,asof:$('asof').value.trim()});
+    GHKIT.download(env,slot+'.html');
+    msg.innerHTML='<span class="ok">✔ '+slot+'.html 생성 ('+(env.length/1e6).toFixed(1)+'MB)</span><br>깃허브 저장소 최상위에 같은 이름으로 업로드(덮어쓰기)하세요.';
+  }catch(e){msg.innerHTML='<span class="ng">실패: '+(e&&e.message||e)+'</span>';}
+  btn.disabled=false;
+});
+})();
+</script>
+<script src="./nav.js" defer></script>
+</body></html>

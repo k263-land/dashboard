@@ -24,6 +24,7 @@ icons='''<link rel="icon" type="image/x-icon" href="./icons/favicon.ico">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
 <link rel="manifest" href="./icons/site.webmanifest">
 <meta name="robots" content="noindex,nofollow">
+<script src="./nav.js" defer></script>
 '''
 gate_css='''<style>
 #gate{position:fixed;inset:0;z-index:99999;background:linear-gradient(160deg,#e8eeeb,#d9e4df);display:flex;align-items:center;justify-content:center;padding:16px}
