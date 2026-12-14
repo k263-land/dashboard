@@ -57,10 +57,12 @@ async function open(pw){{var r=u8(BLOB),km=await crypto.subtle.importKey("raw",n
 async function go(pw,silent){{var err=$("gerr"),btn=$("gbtn");
  if(!(window.crypto&&crypto.subtle)){{err.textContent="보안 연결(https)에서만 열 수 있습니다.";return;}}
  btn.disabled=true;btn.textContent="확인 중…";err.textContent="";
- try{{var h=await open(pw);try{{sessionStorage.setItem(KEY,pw);}}catch(e){{}}document.open();document.write(h);document.close();}}
+ try{{var h=await open(pw);show(pw,h);}}
  catch(e){{btn.disabled=false;btn.textContent="확인";if(!silent){{err.textContent="비밀번호가 올바르지 않습니다.";$("gpw").value="";$("gpw").focus();}}}}}}
 $("gform").addEventListener("submit",function(e){{e.preventDefault();var v=$("gpw").value;if(v)go(v,false);}});
-var s=null;try{{s=sessionStorage.getItem(KEY);}}catch(e){{}}if(s)go(s,true);else $("gpw").focus();
+function show(pw,h){{try{{sessionStorage.setItem(KEY,pw);}}catch(e){{}}document.open();document.write(h);document.close();}}
+(async function(){{var ks=[];try{{var a=sessionStorage.getItem(KEY);if(a)ks.push(a);var m=JSON.parse(sessionStorage.getItem("elNavKeys")||"{{}}")||{{}};for(var k in m)if(m[k]&&ks.indexOf(m[k])<0)ks.push(m[k]);}}catch(e){{}}
+ for(var i=0;i<ks.length;i++){{try{{var h=await open(ks[i]);show(ks[i],h);return;}}catch(e){{}}}}$("gpw").focus();}})();
 }})();
 </script>
 </body></html>
